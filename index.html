@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBTI 性格测试 - 测测你是什么奇葩</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Fredoka:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #faf7f2;
+    --surface: #ffffff;
+    --text: #2d2320;
+    --text-muted: #8c7a70;
+    --accent: #e8613c;
+    --accent-soft: #fdf0ea;
+    --warm: #f4a340;
+    --neutral: #7b8ca0;
+    --neutral-soft: #f0f3f6;
+    --green: #5b8c5a;
+    --purple: #8b5e9e;
+    --shadow-sm: 0 1px 3px rgba(45,35,32,0.06);
+    --shadow-md: 0 4px 24px rgba(45,35,32,0.08);
+    --shadow-lg: 0 12px 48px rgba(45,35,32,0.12);
+    --radius: 20px;
+    --radius-sm: 12px;
+    --font-display: 'Fredoka', 'Noto Sans SC', sans-serif;
+    --font-body: 'Noto Sans SC', system-ui, sans-serif;
+  }
+
+  html { font-size: clamp(14px, 1.2vw + 0.5rem, 17px); scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(244,163,64,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 90%, rgba(232,97,60,0.05) 0%, transparent 60%);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 560px;
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .screen {
+    display: none;
+    flex-direction: column;
+    padding: 3rem 2rem;
+    min-height: 580px;
+    animation: slideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .screen.active { display: flex; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(24px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(0.9); }
+    80% { transform: scale(1.02); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  .welcome { align-items: center; justify-content: center; text-align: center; gap: 2rem; }
+  .welcome .logo {
+    font-family: var(--font-display);
+    font-size: 4.5rem; font-weight: 700; letter-spacing: -2px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--warm) 50%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+  .welcome .subtitle { font-size: 1.1rem; color: var(--text-muted); font-weight: 400; max-width: 320px; line-height: 1.6; }
+  .welcome .mascot { font-size: 5rem; animation: pulse 3s ease-in-out infinite; }
+
+  .quiz { gap: 1.75rem; padding: 2.5rem 2rem; }
+  .progress-wrap { display: flex; align-items: center; gap: 0.75rem; }
+  .progress-bar { flex: 1; height: 6px; background: #ede8e3; border-radius: 3px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--warm));
+    border-radius: 3px; transition: width 0.4s cubic-bezier(0.22,1,0.36,1);
+  }
+  .progress-num {
+    font-family: var(--font-display);
+    font-size: 0.9rem; font-weight: 600; color: var(--accent);
+    min-width: 3.5rem; text-align: right;
+  }
+  .quiz-card { flex: 1; display: flex; flex-direction: column; gap: 1.5rem; }
+  .quiz-number {
+    font-family: var(--font-display);
+    font-size: 0.8rem; font-weight: 600; color: var(--warm);
+    text-transform: uppercase; letter-spacing: 2px;
+  }
+  .quiz-question {
+    font-size: 1.35rem; font-weight: 700; line-height: 1.5; color: var(--text);
+  }
+  .quiz-options { display: flex; flex-direction: column; gap: 0.65rem; }
+  .quiz-opt {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.95rem 1.15rem; border-radius: var(--radius-sm);
+    border: 2px solid transparent;
+    background: #faf7f5;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-size: 0.95rem; font-weight: 500; line-height: 1.5;
+    position: relative;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .quiz-opt:hover { background: var(--accent-soft); border-color: #f5d5c8; transform: translateX(3px); }
+  .quiz-opt:active { transform: scale(0.985); }
+  .quiz-opt .opt-letter {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 600; font-size: 0.85rem;
+    background: #ede8e3; color: var(--text-muted);
+    flex-shrink: 0; transition: all 0.18s ease;
+  }
+  .quiz-opt:hover .opt-letter { background: #f5d5c8; color: var(--accent); }
+
+  .quiz-opt.selected-a {
+    background: #fef5f0; border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(232,97,60,0.07);
+  }
+  .quiz-opt.selected-a .opt-letter { background: var(--accent); color: #fff; }
+
+  .quiz-opt.selected-b {
+    background: #f4f0fa; border-color: var(--purple);
+    box-shadow: 0 0 0 4px rgba(139,94,158,0.07);
+  }
+  .quiz-opt.selected-b .opt-letter { background: var(--purple); color: #fff; }
+
+  .quiz-opt.selected-c {
+    background: var(--neutral-soft); border-color: var(--neutral);
+    box-shadow: 0 0 0 4px rgba(123,140,160,0.06);
+  }
+  .quiz-opt.selected-c .opt-letter { background: var(--neutral); color: #fff; }
+
+  .result { align-items: center; text-align: center; gap: 1.5rem; padding-top: 2rem; }
+  .result .badge {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.35rem 1rem; border-radius: 100px;
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .result .type-display {
+    font-family: var(--font-display);
+    font-size: 5rem; font-weight: 700; letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--warm));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+  .result .nickname { font-size: 1.4rem; font-weight: 700; color: var(--text); }
+  .result .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+  .result .tag {
+    padding: 0.35rem 0.85rem; border-radius: 100px;
+    font-size: 0.78rem; font-weight: 600;
+    background: #f5eeea; color: #6b5a4e;
+  }
+  .result .tag.highlight { background: var(--accent-soft); color: var(--accent); }
+
+  .result .detail-block {
+    text-align: left; width: 100%;
+    background: #faf7f5; border-radius: var(--radius-sm); padding: 1.5rem;
+  }
+  .result .detail-block h3 {
+    font-family: var(--font-display); font-size: 1rem; font-weight: 600;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  .result .detail-block p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.7; }
+  .result .detail-block .celeb {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    margin-top: 0.5rem; padding: 0.4rem 0.9rem;
+    background: #fff; border-radius: 100px;
+    font-size: 0.85rem; font-weight: 500; color: var(--text);
+  }
+  .result .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; margin-top: 0.5rem; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.85rem 2rem; border-radius: 100px;
+    font-family: var(--font-body); font-size: 0.95rem; font-weight: 600;
+    border: none; cursor: pointer; transition: all 0.18s ease;
+    text-decoration: none; white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+    box-shadow: 0 4px 16px rgba(232,97,60,0.25);
+  }
+  .btn-primary:hover { background: #d45530; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(232,97,60,0.3); }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-outline {
+    background: transparent; color: var(--text);
+    border: 2px solid #d5cec7;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  @media (max-width: 480px) {
+    .screen { padding: 2rem 1.25rem; min-height: auto; }
+    .welcome .logo { font-size: 3.2rem; }
+    .result .type-display { font-size: 3.5rem; }
+    .quiz-question { font-size: 1.15rem; }
+    .quiz-opt { padding: 0.8rem 1rem; font-size: 0.88rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  .quiz-opt:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="screen active welcome" id="screen-welcome">
+    <div class="mascot">🧠</div>
+    <div class="logo">MBTI</div>
+    <div class="subtitle">30 道灵魂拷问，揭开你隐藏的奇葩本质。<br>敢不敢测？</div>
+    <button class="btn btn-primary" onclick="startQuiz()">开始测试 →</button>
+  </div>
+
+  <div class="screen quiz" id="screen-quiz">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-num" id="progress-num">1/30</div>
+    </div>
+    <div class="quiz-card" id="quiz-card"></div>
+  </div>
+
+  <div class="screen result" id="screen-result"></div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════
+//  QUESTION BANK — 30 questions, A/B/C
+//  A = +1 (E,S,T,J)  B = -1 (I,N,F,P)  C = 0 (neutral)
+// ═══════════════════════════════════
+const questions = [
+  // E/I (8 questions, index 0-7)
+  { q: "周末醒来，你最想干什么？",
+    a: "约朋友出去浪，人越多越好",
+    b: "瘫在床上刷手机，谁也别找我",
+    c: "看心情，有时约人有时自己待着",
+    dim: 0 },
+  { q: "在聚会上，你通常是？",
+    a: "全场最活跃的那个，跟谁都能聊",
+    b: "找个角落和熟人深度聊天",
+    c: "分场合，熟人局放得开，生人多就收敛",
+    dim: 0 },
+  { q: "接电话 vs 发消息，你更倾向？",
+    a: "直接打电话，说话多爽",
+    b: "发消息，打字让我有时间思考",
+    c: "看对方是谁、什么事，没特别偏好",
+    dim: 0 },
+  { q: "认识新朋友时，你？",
+    a: "主动搭话，自来熟",
+    b: "等对方先开口，慢热型",
+    c: "看对方气场，有时候主动有时候等",
+    dim: 0 },
+  { q: "独处三天，你会？",
+    a: "第二天就开始难受，想找人",
+    b: "爽翻了，三天不够还想续",
+    c: "前两天挺好，第三天开始有点无聊",
+    dim: 0 },
+  { q: "头脑风暴时，你？",
+    a: "边想边说，越说越有灵感",
+    b: "先自己琢磨透了再开口",
+    c: "看议题，重要的先写下来，轻松的想到啥说啥",
+    dim: 0 },
+  { q: "被人夸了，你？",
+    a: "开心地跟对方聊起来",
+    b: "表面淡定内心暗爽",
+    c: "低调道谢，不太会展开话题",
+    dim: 0 },
+  { q: "你的朋友圈？",
+    a: "好友数量多，各种圈子都混",
+    b: "好友不多但个个都是深交",
+    c: "有几个铁杆，也有一些泛泛之交",
+    dim: 0 },
+
+  // S/N (8 questions, index 8-15)
+  { q: "学新东西时，你更信？",
+    a: "亲身实践和具体经验",
+    b: "理论分析和抽象概念",
+    c: "两者结合，看学什么内容",
+    dim: 1 },
+  { q: "看一部电影，你先注意？",
+    a: "画面、音效、具体情节",
+    b: "背后的隐喻和深层主题",
+    c: "都注意，好电影两个层面都吸引我",
+    dim: 1 },
+  { q: "做菜时，你？",
+    a: "严格按菜谱来，精确到克",
+    b: "凭感觉，freestyle 才是王道",
+    c: "先按菜谱做一次，熟练了就自由发挥",
+    dim: 1 },
+  { q: "描述一件事情，你偏向？",
+    a: "谁、在哪、什么时候、发生了什么",
+    b: "意味着什么、可能带来什么影响",
+    c: "先讲事实，再说感受，一样一半",
+    dim: 1 },
+  { q: "旅行时，你？",
+    a: "做好详细攻略，按计划走",
+    b: "随性而行，走到哪算哪",
+    c: "主要景点安排好，剩下的自由探索",
+    dim: 1 },
+  { q: "别人说你「不切实际」和「缺乏想象力」，你更怕？",
+    a: "缺乏想象力",
+    b: "不切实际",
+    c: "两个都挺扎心的，分不清哪个更怕",
+    dim: 1 },
+  { q: "解一道难题，你？",
+    a: "用已知方法一步步来",
+    b: "先想想有没有更巧妙的思路",
+    c: "先常规方法试试，不行再想巧办法",
+    dim: 1 },
+  { q: "看到一棵树，你先想？",
+    a: "这是什么树，看起来多少年了",
+    b: "它让我想起某首诗里的意象",
+    c: "没想什么，就是一棵挺好看的树",
+    dim: 1 },
+
+  // T/F (7 questions, index 16-22)
+  { q: "朋友哭着找你倾诉，你第一反应？",
+    a: "帮 Ta 分析问题、给解决方案",
+    b: "先共情，陪着一起骂",
+    c: "先听一会儿，再根据情况决定给建议还是安慰",
+    dim: 2 },
+  { q: "做决定时，你更依赖？",
+    a: "逻辑和数据，冷静分析",
+    b: "内心的感觉和价值观",
+    c: "大事靠数据，小事凭感觉",
+    dim: 2 },
+  { q: "和同事意见不合，你？",
+    a: "摆事实讲道理，辩到对方服",
+    b: "顾及关系，找折中方案",
+    c: "看事情重要程度，重要就争，不重要就让",
+    dim: 2 },
+  { q: "别人评价你，你更在意？",
+    a: "说你不够聪明、不够有能力",
+    b: "说你冷漠、不近人情",
+    c: "两种评价都挺在意的，差不多",
+    dim: 2 },
+  { q: "看社会新闻，你更关注？",
+    a: "事实真相是什么",
+    b: "当事人的感受如何",
+    c: "都关注，真相和人情都重要",
+    dim: 2 },
+  { q: "团队里有人拖后腿，你？",
+    a: "直接指出问题，要求改进",
+    b: "私下委婉提醒，怕伤自尊",
+    c: "先观察，如果影响大局再找机会沟通",
+    dim: 2 },
+  { q: "分手时，你倾向于？",
+    a: "理性分析，不合适就果断分",
+    b: "纠结很久，怕伤害对方",
+    c: "会纠结一阵子，但最终还是理性做决定",
+    dim: 2 },
+
+  // J/P (7 questions, index 23-29)
+  { q: "周末计划，你？",
+    a: "提前安排好，按时间表执行",
+    b: "睡到自然醒，看心情决定",
+    c: "大致有个方向，具体看情况调整",
+    dim: 3 },
+  { q: "截止日期前一周，你？",
+    a: "已经做完了，正在优化润色",
+    b: "还没开始，但内心毫无波动",
+    c: "做了一半，剩下的赶一赶能交",
+    dim: 3 },
+  { q: "桌面和房间，你？",
+    a: "整洁有序，东西各有其位",
+    b: "创造性的混乱，只有我能找到东西",
+    c: "乱到一定程度会收拾，有周期性",
+    dim: 3 },
+  { q: "突然有人约你晚上出去玩，你？",
+    a: "有点抗拒，今天计划被打乱了",
+    b: "走！计划不就是用来改的嘛",
+    c: "犹豫一下，如果不是很重要的事就去",
+    dim: 3 },
+  { q: "列清单 vs 顺其自然？",
+    a: "清单狂魔，做完划掉太爽了",
+    b: "清单是啥？能吃的吗",
+    c: "重要的事会列，日常小事懒得列",
+    dim: 3 },
+  { q: "临近出门才发现衣服没熨，你？",
+    a: "很烦躁，昨晚就该准备好的",
+    b: "随便抓一件，褶皱也是风格",
+    c: "有点不爽但很快换个造型方案",
+    dim: 3 },
+  { q: "你对「不确定性」的态度？",
+    a: "不太舒服，喜欢事情有明确结论",
+    b: "充满可能性！开放结局才刺激",
+    c: "小事无所谓，大事希望有个谱",
+    dim: 3 },
+];
+
+// ═══════════════════════════════════
+//  RESULT DATA — 16 types
+// ═══════════════════════════════════
+const typeData = {
+  "INTJ": {
+    nickname: "冷面战略家",
+    tags: ["人间棋局玩家", "懒得跟你解释", "内心OS比说话多100倍", "计划通"],
+    desc: "你是行走的战略蓝图。理性到没朋友，但一旦成为你的朋友，你会发现你其实只是懒得社交，不是不会。擅长用最少的精力达成最大的效果。",
+    pros: "战略眼光一流、独立自主、做事极度高效",
+    cons: "社交电量约等于老年机、容易让人觉得高冷傲慢",
+    career: "科学家、工程师、战略顾问、CEO",
+    celeb: "埃隆·马斯克"
+  },
+  "INTP": {
+    nickname: "脑洞逻辑怪",
+    tags: ["深夜维基百科选手", "社交节能标兵", "理论上很强", "我在想事情别吵"],
+    desc: "你的大脑是一个永不停机的分析引擎。对万事万物的「为什么」有着无限好奇，但对外界「今天吃什么」这种问题毫无兴趣。",
+    pros: "逻辑缜密、创造力极强、看问题直达本质",
+    cons: "拖延症晚期、社交场合神游太虚、情感表达困难户",
+    career: "程序员、哲学家、数学家、研究员",
+    celeb: "阿尔伯特·爱因斯坦"
+  },
+  "ENTJ": {
+    nickname: "霸道总裁本裁",
+    tags: ["全场节奏我说了算", "效率就是生命", "天生指挥官", "别废话直接说重点"],
+    desc: "你生来就是带节奏的。目标明确、执行力爆表，在你眼里没有搞不定的事，只有不够快的进度。偶尔需要被提醒：队友不是工具人。",
+    pros: "领导力拉满、决策果断、驱动团队达成目标",
+    cons: "过于强势、容易碾压他人感受、不擅长示弱",
+    career: "企业高管、政治家、创业者、军事指挥官",
+    celeb: "史蒂夫·乔布斯"
+  },
+  "ENTP": {
+    nickname: "辩论狂魔",
+    tags: ["为了反对而反对", "点子比头发多", "三分钟热度冠军", "怼人使我快乐"],
+    desc: "你是行走的脑力碰撞机。热爱挑战一切既定观念，辩论不是为了赢，是享受思维交锋的快感。但请注意：不是所有人都喜欢被全方位反驳。",
+    pros: "思维敏捷、创意无限、适应力极强",
+    cons: "容易半途而废、偶尔嘴贱伤人不自知、对规则过敏",
+    career: "创业者、律师、产品经理、脱口秀演员",
+    celeb: "小罗伯特·唐尼"
+  },
+  "INFJ": {
+    nickname: "神秘治愈师",
+    tags: ["读心术持有者", "理想主义晚期", "表面温柔内心核聚变", "人类观察员"],
+    desc: "你是人群中的稀有物种。直觉准到像开了挂，能看穿别人的伪装，却很少让人看穿自己。内心有一个宏伟的理想世界，在温柔的外表下藏着钢铁般的信念。",
+    pros: "共情力极强、洞察力超群、坚定而有感染力",
+    cons: "容易内耗、对自己要求过高、有时过于理想化",
+    career: "心理咨询师、作家、社会工作者、HR",
+    celeb: "马丁·路德·金"
+  },
+  "INFP": {
+    nickname: "诗意梦想家",
+    tags: ["眼泪不值钱", "内心戏奥斯卡影帝", "温柔到没脾气", "寻找生命的意义"],
+    desc: "你活在一个充满美和意义的精神世界里。对他人极度善良和包容，但对自己却苛刻得要命。你相信世界可以变得更好，并且愿意为此默默努力。",
+    pros: "创造力丰富、真诚善良、价值观坚定",
+    cons: "过于敏感、容易陷入情绪漩涡、行动力偏弱",
+    career: "作家、设计师、心理咨询师、艺术家",
+    celeb: "J.R.R.托尔金"
+  },
+  "ENFJ": {
+    nickname: "首席鼓舞官",
+    tags: ["人间充电宝", "谁需要安慰我来", "社交牛逼症", "大家的妈妈/爸爸"],
+    desc: "你是天生的激励大师。总能精准捕捉他人的需求和潜力，然后用你的热情点燃全场。唯一的问题是：你花了太多时间照顾别人，忘了自己也需要充电。",
+    pros: "感染力超强、善于激励他人、组织协调能力一流",
+    cons: "容易过度付出、不擅拒绝、偶尔过于说教",
+    career: "教师、培训师、政治家、销售总监",
+    celeb: "奥巴马"
+  },
+  "ENFP": {
+    nickname: "快乐病毒",
+    tags: ["社交永动机", "新朋友收集器", "兴趣广泛但都不深", "来都来了"],
+    desc: "你是人群中的多巴胺喷射机。对世界充满孩子般的好奇，能和任何人聊上五分钟。但你的注意力像蝴蝶，很难在一朵花上停留太久。",
+    pros: "热情洋溢、创造力爆棚、社交适应力极强",
+    cons: "注意力易分散、容易虎头蛇尾、情绪波动较大",
+    career: "记者、演员、市场营销、创业者",
+    celeb: "罗宾·威廉姆斯"
+  },
+  "ISTJ": {
+    nickname: "靠谱担当",
+    tags: ["说到做到", "规则就是我爹", "表面平静内心在记账", "细节警察"],
+    desc: "你是社会运转的基石。言出必行、做事滴水不漏，让人放心的程度堪比银行保险柜。虽然不擅长表达情感，但你的关心都藏在行动里。",
+    pros: "责任心极强、做事有条不紊、极其可靠",
+    cons: "过于保守、不擅变通、有时显得刻板冷漠",
+    career: "会计师、公务员、医生、法官",
+    celeb: "乔治·华盛顿"
+  },
+  "ISFJ": {
+    nickname: "默默守护者",
+    tags: ["你在我就安心", "记仇但不说", "服务型人格", "家里最靠谱的那个"],
+    desc: "你是温暖的守护神。不争不抢，但永远默默把一切安排得妥妥帖帖。你记得每个人的生日、喜好和雷区，是朋友圈里最让人安心的存在。",
+    pros: "忠诚可靠、细心周到、无私奉献",
+    cons: "过于低调、容易压抑自己、不擅拒绝不合理要求",
+    career: "护士、教师、行政人员、社工",
+    celeb: "特蕾莎修女"
+  },
+  "ESTJ": {
+    nickname: "人间管理者",
+    tags: ["秩序就是正义", "别跟我谈理想先做", "效率警察", "我说了算"],
+    desc: "你是天生的执行者和组织者。在你眼里，混乱是不可容忍的，规则是用来遵守的。带团队时你是定海神针，但有时候需要被提醒：偶尔灵活一点不会死。",
+    pros: "执行力超强、组织能力出众、责任感爆棚",
+    cons: "过于强势、对灵活性零容忍、情感表达生硬",
+    career: "项目经理、军官、法官、企业管理者",
+    celeb: "撒切尔夫人"
+  },
+  "ESFJ": {
+    nickname: "社交暖炉",
+    tags: ["聚会组织专业户", "我帮你啊", "八卦情报中心", "谁都别吵架"],
+    desc: "你是人群中的粘合剂。喜欢张罗、喜欢照顾人、喜欢大家都开开心心的。你是朋友群里的气氛担当，但也容易因为太在意别人看法而累到自己。",
+    pros: "热情周到、善于维护关系、团队协作能力极强",
+    cons: "过于依赖外界认可、回避冲突、有时过于八卦",
+    career: "护士长、HR、公关、活动策划",
+    celeb: "泰勒·斯威夫特"
+  },
+  "ISTP": {
+    nickname: "冷酷技工",
+    tags: ["动手能力MAX", "别烦我我在研究", "危机时最靠谱", "话少但句句扎心"],
+    desc: "你是冷静的实干派。讨厌长篇大论，喜欢直接上手解决问题。平时存在感不高，但一遇到紧急情况，所有人都会看向你——因为你总能淡定地搞定一切。",
+    pros: "冷静务实、动手能力强、危机处理能力一流",
+    cons: "不善表达、显得冷漠疏离、对规则和流程不耐烦",
+    career: "工程师、飞行员、法医、极限运动员",
+    celeb: "李小龙"
+  },
+  "ISFP": {
+    nickname: "文艺探险家",
+    tags: ["审美从不掉线", "温柔但有自己的世界", "行动派艺术家", "不喜欢被定义"],
+    desc: "你是一个行走的审美雷达。对美和体验有着天然的敏感，不喜欢被条条框框束缚。你用行动而非语言来表达自己，是朋友圈里最会生活的那个人。",
+    pros: "审美独到、温柔随和、活在当下的能力一流",
+    cons: "回避冲突、计划能力偏弱、容易逃避现实压力",
+    career: "设计师、摄影师、音乐家、花艺师",
+    celeb: "迈克尔·杰克逊"
+  },
+  "ESTP": {
+    nickname: "冒险赌徒",
+    tags: ["先干了再说", "全场最靓的仔", "危机？什么危机？", "肾上腺素成瘾"],
+    desc: "你是活在当下的行动派。风险对你来说是调味料，无聊才是真正的敌人。你在高压环境中反而如鱼得水，是朋友圈里最会玩也最能搞定突发状况的人。",
+    pros: "行动力极强、应变能力一流、社交魅力拉满",
+    cons: "冲动鲁莽、不擅长期规划、容易忽略他人感受",
+    career: "销售、运动员、急救医生、特种兵",
+    celeb: "麦当娜"
+  },
+  "ESFP": {
+    nickname: "派对之王",
+    tags: ["人生就是一场秀", "气氛组组长", "今朝有酒今朝醉", "关注我谢谢"],
+    desc: "你是天生的表演家。舞台在哪你在哪，快乐在哪你在哪。你的能量能感染每一个人，但也容易因为追求即时满足而忽略了长远的规划。",
+    pros: "感染力极强、乐观开朗、善于活跃气氛",
+    cons: "容易冲动消费、注意力短暂、回避严肃话题",
+    career: "演员、主持人、导游、销售",
+    celeb: "玛丽莲·梦露"
+  },
+};
+
+// ═══════════════════════════════════
+//  STATE
+// ═══════════════════════════════════
+let currentQ = 0;
+let scores = [0, 0, 0, 0];
+let answers = new Array(30).fill(null); // null | 1(A) | -1(B) | 0(C)
+let animating = false;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz() {
+  currentQ = 0;
+  scores = [0, 0, 0, 0];
+  answers = new Array(30).fill(null);
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const card = document.getElementById('quiz-card');
+  const progressFill = document.getElementById('progress-fill');
+  const progressNum = document.getElementById('progress-num');
+
+  progressFill.style.width = ((currentQ / 30) * 100) + '%';
+  progressNum.textContent = (currentQ + 1) + '/30';
+
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'slideIn 0.35s cubic-bezier(0.22,1,0.36,1)';
+
+  const selClass = (val) => {
+    if (val === 1) return 'selected-a';
+    if (val === -1) return 'selected-b';
+    if (val === 0) return 'selected-c';
+    return '';
+  };
+
+  card.innerHTML = `
+    <div class="quiz-number">第 ${currentQ + 1} 题</div>
+    <div class="quiz-question">${q.q}</div>
+    <div class="quiz-options">
+      <div class="quiz-opt${answers[currentQ] === 1 ? ' selected-a' : ''}" onclick="selectAnswer(1)" id="opt-a">
+        <span class="opt-letter">A</span><span>${q.a}</span>
+      </div>
+      <div class="quiz-opt${answers[currentQ] === -1 ? ' selected-b' : ''}" onclick="selectAnswer(-1)" id="opt-b">
+        <span class="opt-letter">B</span><span>${q.b}</span>
+      </div>
+      <div class="quiz-opt${answers[currentQ] === 0 ? ' selected-c' : ''}" onclick="selectAnswer(0)" id="opt-c">
+        <span class="opt-letter">C</span><span>${q.c}</span>
+      </div>
+    </div>
+  `;
+}
+
+function selectAnswer(val) {
+  if (animating) return;
+  animating = true;
+
+  const dim = questions[currentQ].dim;
+  if (answers[currentQ] !== null) {
+    scores[dim] -= answers[currentQ];
+  }
+  answers[currentQ] = val;
+  scores[dim] += val;
+
+  // update visual
+  ['opt-a','opt-b','opt-c'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('selected-a','selected-b','selected-c');
+  });
+  const selId = val === 1 ? 'opt-a' : val === -1 ? 'opt-b' : 'opt-c';
+  const selEl = document.getElementById(selId);
+  const cls = val === 1 ? 'selected-a' : val === -1 ? 'selected-b' : 'selected-c';
+  if (selEl) selEl.classList.add(cls);
+
+  setTimeout(() => {
+    if (currentQ < 29) {
+      currentQ++;
+      renderQuestion();
+    } else {
+      showResult();
+    }
+    animating = false;
+  }, 250);
+}
+
+function showResult() {
+  const type = calcType();
+  const data = typeData[type];
+
+  showScreen('screen-result');
+  const resultEl = document.getElementById('screen-result');
+  resultEl.style.animation = 'none';
+  resultEl.offsetHeight;
+  resultEl.style.animation = 'popIn 0.5s cubic-bezier(0.22,1,0.36,1)';
+
+  const tagHTML = data.tags.map((t, i) =>
+    `<span class="tag${i === 0 ? ' highlight' : ''}">${t}</span>`
+  ).join('');
+
+  resultEl.innerHTML = `
+    <div class="badge">你的性格档案</div>
+    <div class="type-display">${type}</div>
+    <div class="nickname">「${data.nickname}」</div>
+    <div class="tags">${tagHTML}</div>
+    <div class="detail-block"><h3>📖 性格画像</h3><p>${data.desc}</p></div>
+    <div class="detail-block"><h3>💪 超能力</h3><p>${data.pros}</p></div>
+    <div class="detail-block"><h3>⚠️ 致命弱点</h3><p>${data.cons}</p></div>
+    <div class="detail-block"><h3>💼 天选职业</h3><p>${data.career}</p><div class="celeb">🌟 ${data.celeb}</div></div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="retakeQuiz()">重新测试</button>
+      <button class="btn btn-outline" onclick="shareResult()">分享给朋友</button>
+    </div>
+  `;
+}
+
+function calcType() {
+  return [
+    scores[0] >= 0 ? 'E' : 'I',
+    scores[1] >= 0 ? 'S' : 'N',
+    scores[2] >= 0 ? 'T' : 'F',
+    scores[3] >= 0 ? 'J' : 'P',
+  ].join('');
+}
+
+function retakeQuiz() {
+  showScreen('screen-welcome');
+  document.getElementById('screen-welcome').style.animation = 'none';
+  document.getElementById('screen-welcome').offsetHeight;
+  document.getElementById('screen-welcome').style.animation = 'fadeUp 0.4s cubic-bezier(0.22,1,0.36,1)';
+}
+
+function shareResult() {
+  const type = calcType();
+  const data = typeData[type];
+  const text = `🧠 我在 MBTI 测试中测出了 ${type}「${data.nickname}」！\n${data.tags[0]} · ${data.tags[1]}\n\n来测测你是什么奇葩 →`;
+
+  if (navigator.share) {
+    navigator.share({ title: 'MBTI 性格测试', text: text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text).then(() => {
+      const btns = document.querySelector('.actions');
+      const toast = document.createElement('span');
+      toast.textContent = '已复制，去粘贴给朋友吧！';
+      toast.style.cssText = 'font-size:0.85rem;color:var(--green);font-weight:600;animation:fadeUp 0.3s ease;';
+      btns.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    }).catch(() => {});
+  }
+}
+</script>
+</body>
+</html>
