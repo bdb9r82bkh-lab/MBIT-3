@@ -1,0 +1,6 @@
+[build]
+command = ""
+
+[assets]
+directory = "./"
+include = ["*.html", "*.css", "*.js"]
